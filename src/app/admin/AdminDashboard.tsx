@@ -58,7 +58,7 @@ export default function AdminDashboard({
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           <Stat label="Tooteid" value={String(products.length)} />
           <Stat label="Tellimusi" value={String(orders.length)} />
-          <Stat label="Käive (demo)" value={formatPrice(revenue)} />
+          <Stat label="Käive" value={formatPrice(revenue)} />
         </div>
 
         {/* Tabs */}
