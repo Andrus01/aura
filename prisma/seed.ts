@@ -37,6 +37,36 @@ const products = [
       base: ["Valge muskus", "Merevaik", "Sandlipuu"],
     },
   },
+  {
+    slug: "morning-spirit-10ml",
+    name: "Morning Spirit",
+    subtitle: "Eau de Parfum · Tester",
+    concentration: "Eau de Parfum",
+    volume: "10 ml",
+    priceCents: 899, // €8.99 — edit freely
+    currency: "EUR",
+    stock: 120,
+    badge: "Tester",
+    featured: false,
+    order: 1,
+    shortDesc:
+      "Sama lõhn, taskuformaadis. 10 ml pihustiga tester — tutvumiseks, reisile või päeva keskel värskenduseks.",
+    longDesc:
+      "Morning Spirit 10 ml tester on täismõõdus lõhna väike kaja: sama Sitsiilia sidruni avang, sama valge tee süda ja sama muskusepõhi, kuid mahus, mis mahub taskusse või käekotti. Ideaalne viis lõhnaga tutvuda enne 100 ml pudeli valimist — ja pärast seda reisikaaslane, mis hoiab hommiku ligipääsetavana terve päeva.",
+    images: [
+      { url: "/optimized/tester-studio.webp", alt: "Morning Spirit 10 ml tester valgel stuudiotaustal", isPrimary: true, order: 0 },
+      { url: "/optimized/tester-box.webp", alt: "Morning Spirit 10 ml tester musta pakendi ees rohelisel taustal", isPrimary: false, order: 1 },
+      { url: "/optimized/tester-ice.webp", alt: "Morning Spirit 10 ml tester jääkristallide keskel", isPrimary: false, order: 2 },
+      { url: "/optimized/tester-snow.webp", alt: "Morning Spirit 10 ml tester lumisel talvemaastikul", isPrimary: false, order: 3 },
+      { url: "/optimized/tester-beach.webp", alt: "Morning Spirit 10 ml tester päikeselisel liivarannal", isPrimary: false, order: 4 },
+      { url: "/optimized/tester-stone.webp", alt: "Morning Spirit 10 ml tester tumedal kivialusel", isPrimary: false, order: 5 },
+    ],
+    notes: {
+      top: ["Sitsiilia sidrun", "Bergamott", "Roheline õun", "Musta pipra sähvatus"],
+      heart: ["Valge tee lehed", "Kadakamarjad", "Virsikuõis"],
+      base: ["Valge muskus", "Merevaik", "Sandlipuu"],
+    },
+  },
 ];
 
 async function main() {

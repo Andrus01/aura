@@ -61,7 +61,7 @@ export const en: Dictionary = {
     saleFrom: "Sale price valid from",
     eyebrow: "Shop",
     title: "Bring the dawn home",
-    lead: "One scent, an endless morning. Morning Spirit eau de parfum, 100 ml — in a black-and-gold box, ready to gift.",
+    lead: "One scent, an endless morning. Morning Spirit eau de parfum 100 ml in a black-and-gold box — or the 10 ml tester to get acquainted and to travel with.",
     add: "Add to cart",
     added: "Added",
     qty: "Qty",

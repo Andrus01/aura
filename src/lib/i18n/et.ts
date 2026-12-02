@@ -60,7 +60,7 @@ export const et = {
     saleFrom: "Soodushind kehtib alates",
     eyebrow: "Pood",
     title: "Too koidik koju",
-    lead: "Üks lõhn, lõputu hommik. Morning Spirit eau de parfum, 100 ml — must-kuldses pakendis, valmis ka kingiks.",
+    lead: "Üks lõhn, lõputu hommik. Morning Spirit eau de parfum 100 ml must-kuldses pakendis — või 10 ml tester tutvumiseks ja reisile.",
     add: "Lisa ostukorvi",
     added: "Lisatud",
     qty: "Kogus",
