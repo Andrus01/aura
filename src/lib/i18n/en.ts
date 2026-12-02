@@ -54,6 +54,11 @@ export const en: Dictionary = {
   },
 
   shop: {
+    regularPrice: "Regular price",
+    salePrice: "Sale price",
+    saleRemaining: "Only {count} left at this price",
+    saleUntil: "Sale price valid through",
+    saleFrom: "Sale price valid from",
     eyebrow: "Shop",
     title: "Bring the dawn home",
     lead: "One scent, an endless morning. Morning Spirit eau de parfum, 100 ml — in a black-and-gold box, ready to gift.",
@@ -104,6 +109,7 @@ export const en: Dictionary = {
   },
 
   checkout: {
+    pricesChanged: "The price or the quantity available at the sale price changed. Review your order and try again.",
     title: "Checkout",
     subtitleMontonio: "Secure payment via Montonio bank link. Choose your bank and delivery method.",
     subtitleDemo: "Payment is made by invoice — we'll send the invoice by email. Please enter your preferred parcel machine.",
@@ -189,7 +195,7 @@ export const en: Dictionary = {
         { ul: ["The Customer adds the desired products to the cart and places the order.", "Before paying, the Customer verifies the accuracy of the order details.", "The contract enters into force when the amount due is received in the Seller's bank account."] },
         { p: "If an ordered product cannot be delivered, the Seller notifies the Customer and refunds the amount paid within 14 days at the latest." },
         { h2: "4. Payment" },
-        { p: "Payment is made securely via the Montonio payment solution using Estonian bank links. The payment service is provided by Montonio Finance OÜ. The Seller does not hold or process the Customer's banking data." },
+        { p: "Orders are paid by invoice. The invoice is sent by email." },
         { h2: "5. Delivery" },
         { p: "Delivery methods, prices and lead times are described on the [Delivery](/tarne) page." },
         { h2: "6. Right of withdrawal" },
@@ -278,7 +284,7 @@ export const en: Dictionary = {
       items: [
         { q: "Is Morning Spirit suitable for both men and women?", a: "Yes. Morning Spirit is a **unisex eau de parfum** — a balanced composition of citrus, white tea and musk that suits everyone." },
         { q: "How long does the scent last?", a: "The base notes (musk, ambergris, sandalwood) usually last on the skin all day." },
-        { q: "How can I pay?", a: "Securely with Estonian bank links via Montonio. We do not store your banking data." },
+        { q: "How can I pay?", a: "We’ll send you an invoice by email." },
         { q: "When will my order arrive?", a: "A parcel usually reaches the parcel machine within 1–3 business days. See [Delivery](/tarne)." },
         { q: "Can I return the product?", a: "An unopened, unused product can be returned within {returnDays} days. An opened perfume cannot be returned for hygiene reasons — see [Returns](/tagastamine)." },
         { q: "Is the packaging suitable as a gift?", a: "Yes — the product arrives in a black-and-gold box, ready to gift." },

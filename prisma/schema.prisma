@@ -19,6 +19,7 @@ model Product {
   priceCents  Int // price in euro cents — easy to edit in seed
   currency    String         @default("EUR")
   stock       Int            @default(100)
+  saleState   String? // Sale terms and pending invoice reservations
   shortDesc   String // card / listing copy
   longDesc    String // detail copy
   concentration String        @default("Eau de Parfum")

@@ -15,7 +15,6 @@ interface CartState {
   close: () => void;
   toggle: () => void;
   count: () => number;
-  subtotalCents: () => number;
 }
 
 export const useCart = create<CartState>()(
@@ -49,7 +48,6 @@ export const useCart = create<CartState>()(
       close: () => set({ isOpen: false }),
       toggle: () => set((s) => ({ isOpen: !s.isOpen })),
       count: () => get().lines.reduce((n, l) => n + l.quantity, 0),
-      subtotalCents: () => get().lines.reduce((n, l) => n + l.priceCents * l.quantity, 0),
     }),
     {
       name: "aura-ood-cart",

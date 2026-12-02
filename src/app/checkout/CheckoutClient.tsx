@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { useCart } from "@/store/cart";
 import { useHydrated } from "@/lib/hooks";
@@ -10,41 +10,18 @@ import { formatPrice } from "@/lib/format";
 import { shippingCentsFor } from "@/lib/shipping";
 import LanguageSwitcher from "@/components/site/LanguageSwitcher";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
+import { useCatalogPricing } from "@/components/providers/CatalogPricing";
+import { CartLinePrice } from "@/components/site/CartLinePrice";
+import { priceCart } from "@/lib/pricing";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
-interface Bank {
-  code: string;
-  name: string;
-}
-interface Carrier {
-  code: string;
-  name: string;
-}
-interface PickupPoint {
-  id: string;
-  name: string;
-  address?: string;
-  city?: string;
-}
-
-export default function CheckoutClient({
-  montonioConfigured,
-  banks,
-  carriers,
-  dict,
-  locale,
-}: {
-  montonioConfigured: boolean;
-  banks: Bank[];
-  carriers: Carrier[];
-  dict: Dictionary;
-  locale: Locale;
-}) {
+export default function CheckoutClient({ dict, locale }: { dict: Dictionary; locale: Locale }) {
   const c = dict.checkout;
   const cart = dict.cart;
   const hydrated = useHydrated();
-  const { lines, subtotalCents, clear, setQty, remove } = useCart();
+  const { lines, clear, setQty, remove } = useCart();
+  const { prices, refresh } = useCatalogPricing();
   const [status, setStatus] = useState<Status>("idle");
   const [reference, setReference] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -57,13 +34,8 @@ export default function CheckoutClient({
     comments: "",
   });
 
-  const [bank, setBank] = useState<string>("");
-  const [carrier, setCarrier] = useState<string>(carriers[0]?.code ?? "omniva");
-  const [points, setPoints] = useState<PickupPoint[]>([]);
-  const [pointId, setPointId] = useState<string>("");
-  const [loadingPoints, setLoadingPoints] = useState(false);
-
-  const subtotal = hydrated ? subtotalCents() : 0;
+  const pricedLines = priceCart(lines, prices);
+  const subtotal = hydrated ? pricedLines.reduce((sum, line) => sum + line.totalCents, 0) : 0;
   const shipping = shippingCentsFor(form.deliveryMethod);
   const total = subtotal + shipping;
   const isPickup = form.deliveryMethod === "pickup";
@@ -71,69 +43,35 @@ export default function CheckoutClient({
   const update = (k: keyof typeof form, v: string) =>
     setForm((f) => ({ ...f, [k]: v }));
 
-  useEffect(() => {
-    if (!montonioConfigured || !isPickup) return;
-    let active = true;
-    setLoadingPoints(true);
-    setPoints([]);
-    setPointId("");
-    fetch(`/api/shipping/pickup-points?carrier=${carrier}&country=EE`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (active) setPoints(d.points ?? []);
-      })
-      .catch(() => active && setPoints([]))
-      .finally(() => active && setLoadingPoints(false));
-    return () => {
-      active = false;
-    };
-  }, [carrier, isPickup, montonioConfigured]);
-
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
 
-    if (montonioConfigured && !bank) {
-      setError(c.chooseBank);
-      return;
-    }
-    if (montonioConfigured && isPickup && points.length > 0 && !pointId) {
-      setError(c.choosePoint);
-      return;
-    }
-    if (!montonioConfigured && isPickup && !form.pickupText.trim()) {
+    if (isPickup && !form.pickupText.trim()) {
       setError(c.enterPoint);
       return;
     }
 
     setStatus("submitting");
-    const selectedPoint = points.find((p) => p.id === pointId);
-    const pickupName = montonioConfigured
-      ? selectedPoint?.name
-      : isPickup
-        ? form.pickupText.trim()
-        : undefined;
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...form,
-          provider: bank || undefined,
-          shippingCarrier: montonioConfigured && isPickup ? carrier : undefined,
-          pickupPointId: montonioConfigured ? selectedPoint?.id : undefined,
-          pickupPointName: pickupName,
-          items: lines.map((l) => ({ slug: l.slug, quantity: l.quantity })),
+          name: form.name,
+          email: form.email,
+          phone: form.phone,
+          deliveryMethod: form.deliveryMethod,
+          comments: form.comments,
+          pickupPointName: isPickup ? form.pickupText.trim() : undefined,
+          items: pricedLines.map(({ slug, quantity, totalCents }) => ({ slug, quantity, totalCents })),
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? c.error);
+        if (data.code === "PRICES_CHANGED") await refresh();
+        setError(data.code === "PRICES_CHANGED" ? c.pricesChanged : data.error ?? c.error);
         setStatus("error");
-        return;
-      }
-      if (data.redirectUrl) {
-        window.location.href = data.redirectUrl;
         return;
       }
       setReference(data.reference);
@@ -187,7 +125,7 @@ export default function CheckoutClient({
 
         <h1 className="display mt-8 text-[clamp(2.4rem,6vw,4rem)] text-cream">{c.title}</h1>
         <p className="mt-4 max-w-lg font-sans text-[0.92rem] leading-relaxed text-cream/55">
-          {montonioConfigured ? c.subtitleMontonio : c.subtitleDemo}
+          {c.subtitleDemo}
         </p>
 
         {hydrated && lines.length === 0 ? (
@@ -229,59 +167,8 @@ export default function CheckoutClient({
                 </div>
               </div>
 
-              {/* Parcel machine picker */}
-              {montonioConfigured && isPickup && (
-                <div className="grid gap-4 rounded-xl border border-cream/10 bg-ink-soft p-5">
-                  <div>
-                    <label className="mb-2 block font-sans text-[0.6rem] uppercase tracking-luxe text-cream/50">
-                      {c.carrier}
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {carriers.map((ca) => (
-                        <button
-                          type="button"
-                          key={ca.code}
-                          onClick={() => setCarrier(ca.code)}
-                          className={`rounded-full border px-4 py-2 font-sans text-[0.64rem] uppercase tracking-luxe transition-colors ${
-                            carrier === ca.code
-                              ? "border-gold text-gold"
-                              : "border-cream/15 text-cream/60 hover:border-cream/40"
-                          }`}
-                        >
-                          {ca.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="mb-2 block font-sans text-[0.6rem] uppercase tracking-luxe text-cream/50">
-                      {c.pickupPoint}
-                    </label>
-                    {loadingPoints ? (
-                      <p className="text-sm text-cream/40">{c.loadingPoints}</p>
-                    ) : points.length > 0 ? (
-                      <select
-                        value={pointId}
-                        onChange={(e) => setPointId(e.target.value)}
-                        className="w-full rounded-xl border border-cream/15 bg-ink px-4 py-3 font-sans text-sm text-cream outline-none focus:border-gold"
-                      >
-                        <option value="">{c.selectPoint}</option>
-                        {points.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                            {p.city ? ` · ${p.city}` : ""}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <p className="text-sm text-cream/40">{c.noPoints}</p>
-                    )}
-                  </div>
-                </div>
-              )}
-
               {/* Free-text parcel machine (invoice mode) */}
-              {!montonioConfigured && isPickup && (
+              {isPickup && (
                 <div>
                   <label className="mb-2 block font-sans text-[0.64rem] uppercase tracking-luxe text-cream/50">
                     {c.pickupPoint} <span className="text-gold">*</span>
@@ -296,47 +183,19 @@ export default function CheckoutClient({
                 </div>
               )}
 
-              {/* Payment method — invoice (Montonio paused) */}
-              {!montonioConfigured && (
-                <div>
-                  <label className="mb-2 block font-sans text-[0.64rem] uppercase tracking-luxe text-cream/50">
-                    {c.paymentTitle}
-                  </label>
-                  <div className="rounded-xl border border-gold/40 bg-cream/[0.03] px-5 py-4">
-                    <p className="font-sans text-[0.8rem] uppercase tracking-luxe text-gold">
-                      {c.invoiceOption}
-                    </p>
-                    <p className="mt-2 font-sans text-[0.85rem] leading-relaxed text-cream/60">
-                      {c.invoiceNote}
-                    </p>
-                  </div>
+              <div>
+                <label className="mb-2 block font-sans text-[0.64rem] uppercase tracking-luxe text-cream/50">
+                  {c.paymentTitle}
+                </label>
+                <div className="rounded-xl border border-gold/40 bg-cream/[0.03] px-5 py-4">
+                  <p className="font-sans text-[0.8rem] uppercase tracking-luxe text-gold">
+                    {c.invoiceOption}
+                  </p>
+                  <p className="mt-2 font-sans text-[0.85rem] leading-relaxed text-cream/60">
+                    {c.invoiceNote}
+                  </p>
                 </div>
-              )}
-
-              {/* Bank links */}
-              {montonioConfigured && (
-                <div>
-                  <label className="mb-2 block font-sans text-[0.64rem] uppercase tracking-luxe text-cream/50">
-                    {c.payLabel}
-                  </label>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {banks.map((b) => (
-                      <button
-                        type="button"
-                        key={b.code}
-                        onClick={() => setBank(b.code)}
-                        className={`rounded-xl border px-4 py-4 font-sans text-[0.72rem] uppercase tracking-luxe transition-colors ${
-                          bank === b.code
-                            ? "border-gold text-gold"
-                            : "border-cream/15 text-cream/70 hover:border-cream/40"
-                        }`}
-                      >
-                        {b.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+              </div>
 
               <div>
                 <label className="mb-2 block font-sans text-[0.64rem] uppercase tracking-luxe text-cream/50">
@@ -358,18 +217,8 @@ export default function CheckoutClient({
               )}
 
               <button type="submit" disabled={status === "submitting"} className="btn-gold w-full">
-                {status === "submitting"
-                  ? c.placing
-                  : montonioConfigured
-                    ? `${c.pay} — ${formatPrice(total)}`
-                    : c.place}
+                {status === "submitting" ? c.placing : c.place}
               </button>
-
-              {montonioConfigured && (
-                <p className="text-center text-[0.6rem] uppercase tracking-luxe text-cream/35">
-                  {c.secureNote}
-                </p>
-              )}
             </form>
 
             {/* Summary */}
@@ -377,7 +226,7 @@ export default function CheckoutClient({
               <h2 className="font-serif text-2xl text-cream">{c.summary}</h2>
               <div className="mt-6 space-y-5">
                 {hydrated &&
-                  lines.map((l) => (
+                  pricedLines.map((l) => (
                     <div key={l.slug} className="flex gap-4">
                       <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-ink-800">
                         <Image src={l.image} alt={l.name} fill sizes="64px" className="object-cover" />
@@ -416,9 +265,7 @@ export default function CheckoutClient({
                           </button>
                         </div>
                       </div>
-                      <p className="self-start whitespace-nowrap font-sans text-sm text-gold">
-                        {formatPrice(l.priceCents * l.quantity)}
-                      </p>
+                      <CartLinePrice line={l} dict={dict} />
                     </div>
                   ))}
               </div>
@@ -441,7 +288,7 @@ export default function CheckoutClient({
                 </div>
               </div>
               <p className="mt-4 text-center text-[0.62rem] uppercase tracking-luxe text-cream/40">
-                {montonioConfigured ? c.secureNote : c.invoiceOption}
+                {c.invoiceOption}
               </p>
             </aside>
           </div>

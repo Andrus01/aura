@@ -78,9 +78,13 @@ http://localhost:3000/admin
 
 - **Password:** set `ADMIN_PASSWORD` in `.env` (default `aura-admin`). Login sets an
   httpOnly cookie (8h).
-- **Tooted (Products):** edit **price (€)** and **stock** inline → saves to SQLite. The
-  public homepage is revalidated automatically, so new prices show immediately.
-- **Tellimused (Orders):** every demo order with customer details, delivery method,
+- **Tooted (Products):** edit the regular price, stock and optional sale price. The
+  sale settings accept an optional start date, an inclusive end date in Tallinn time
+  and a limit on the number of units sold at that price. Saving an invoice order uses
+  the available sale units first and charges the regular price for the rest.
+- Product edits and invoice orders use Netlify Blobs on Netlify and SQLite locally.
+  Run `npx prisma migrate deploy` before using an existing local database with this schema.
+- **Tellimused (Orders):** saved orders with customer details, delivery method,
   comments and line items.
 
 > This is a lightweight demo auth (single shared password). Before going public, replace
@@ -88,60 +92,11 @@ http://localhost:3000/admin
 
 For raw DB access you can still use **Prisma Studio**: `npx prisma studio` → localhost:5555.
 
-## Payment & shipping — Montonio (sandbox-ready)
+## Invoice orders and legacy Montonio integration
 
-Montonio **bank links (pangalingid)** + **Shipping (parcel machines)** are wired in and
-run in **sandbox** out of the box. Without keys the checkout falls back to the demo flow,
-so the site always works.
-
-### Enable sandbox
-
-1. Get **Sandbox** keys from the Montonio Partner System (Stores → your store → API keys).
-2. Put them in `.env`:
-   ```
-   MONTONIO_ENV=sandbox
-   MONTONIO_ACCESS_KEY=...
-   MONTONIO_SECRET_KEY=...
-   NEXT_PUBLIC_BASE_URL=http://localhost:3000
-   ```
-3. Restart `npm run dev`.
-
-### Flow
-
-- **Checkout** (`/checkout`) shows Estonian **bank-link buttons** + a **parcel-machine
-  picker** (carrier → pickup point, fetched live via `/api/shipping/pickup-points`).
-- **`/api/orders`** creates a `pending` order, then calls Montonio Payments (Stargate)
-  `POST /api/orders` (payload signed HS256 with the secret key, `preferredProvider` = the
-  chosen bank, `preferredCountry=EE`) and returns the hosted `paymentUrl` to redirect to.
-- **Return** (`/checkout/return`) verifies the `order-token` JWT, updates status and
-  clears the cart (fast path).
-- **Webhook** (`/api/montonio/webhook`) verifies the `orderToken` JWT and sets
-  `paymentStatus` (PAID/PENDING/ABANDONED, matched case-insensitively) → `status=paid`.
-- **Admin** shows each order's payment status and — for parcel-machine orders — a
-  **“Registreeri saadetis”** button that calls Montonio Shipping `POST /api/v2/shipments`.
-
-### Webhooks on localhost
-
-Montonio calls the webhook server-to-server, so it needs a **public URL**. For local
-testing run a tunnel and point the callback at it:
-```
-npx localtunnel --port 3000      # or ngrok http 3000
-# then in .env:
-MONTONIO_NOTIFICATION_URL=https://<your-tunnel>/api/montonio/webhook
-NEXT_PUBLIC_BASE_URL=https://<your-tunnel>
-```
-The return page also updates status on redirect, so payment status still reflects locally
-even without a tunnel.
-
-### Going live
-
-Switch `MONTONIO_ENV=live` and use the **Live** keys. Carriers must be enabled for the
-store in the Montonio partner portal (else Shipping returns 401). Consider adding BNPL
-(pay-later, ~€100 minimum) and an order-confirmation email on the `PAID` webhook.
-
-Order model already includes: `paymentStatus`, `paymentMethod`, `paymentProvider`,
-`montonioUuid`, `shippingCarrier`, `shippingMethodType`, `pickupPointId`,
-`pickupPointName`, `shipmentStatus`.
+The storefront accepts invoice orders. It saves the selected delivery method and
+parcel locker name with the order, then notifies the shop if SMTP is configured.
+The Montonio return page and webhook remain available for historical orders.
 
 ## Accessibility & performance
 

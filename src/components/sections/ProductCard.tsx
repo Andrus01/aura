@@ -5,7 +5,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import type { Product } from "@/lib/types";
 import { useCart } from "@/store/cart";
-import { formatPrice } from "@/lib/format";
+import { ProductPrice, SaleDetails } from "@/components/site/ProductPrice";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 export default function ProductCard({ product, dict }: { product: Product; dict: Dictionary }) {
@@ -67,10 +67,10 @@ export default function ProductCard({ product, dict }: { product: Product; dict:
               {product.subtitle} · {product.volume}
             </p>
           </div>
-          <p className="whitespace-nowrap font-serif text-2xl text-gold">
-            {formatPrice(product.priceCents)}
-          </p>
+          <ProductPrice product={product} dict={dict} className="whitespace-nowrap font-serif text-2xl text-gold" />
         </div>
+
+        <SaleDetails product={product} dict={dict} className="mt-2 text-sm text-gold-light" />
 
         <p className="mt-4 font-sans text-[0.92rem] leading-relaxed text-cream/60">
           {product.shortDesc}

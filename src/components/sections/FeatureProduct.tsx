@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import type { Product } from "@/lib/types";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useCart } from "@/store/cart";
-import { formatPrice } from "@/lib/format";
+import { ProductPrice, SaleDetails } from "@/components/site/ProductPrice";
 import { cx } from "@/lib/format";
 
 /** Single hero product with an image gallery (bottle ⇄ packaging) + buy box. */
@@ -112,7 +112,8 @@ export default function FeatureProduct({ product, dict }: { product: Product; di
         <div className="mt-9 flex items-end justify-between gap-4">
           <div>
             <p className="font-sans text-[0.6rem] uppercase tracking-luxe text-cream/40">{t.price}</p>
-            <p className="font-serif text-4xl text-gold">{formatPrice(product.priceCents)}</p>
+            <ProductPrice product={product} dict={dict} className="font-serif text-4xl text-gold" />
+            <SaleDetails product={product} dict={dict} className="block text-sm text-gold-light" />
           </div>
           <div className="flex items-center gap-4 rounded-full border border-cream/20 px-4 py-3">
             <button

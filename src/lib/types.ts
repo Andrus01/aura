@@ -13,13 +13,24 @@ export interface ProductNote {
   order: number;
 }
 
-export interface Product {
+export interface ProductSale {
+  priceCents: number;
+  startsOn: string | null;
+  endsOn: string | null;
+  remaining: number | null;
+}
+
+export interface ProductPricing {
+  priceCents: number;
+  sale?: ProductSale | null;
+}
+
+export interface Product extends ProductPricing {
   id: string;
   slug: string;
   name: string;
   subtitle: string;
   volume: string;
-  priceCents: number;
   currency: string;
   stock: number;
   shortDesc: string;

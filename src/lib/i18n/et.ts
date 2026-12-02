@@ -53,6 +53,11 @@ export const et = {
   },
 
   shop: {
+    regularPrice: "Tavahind",
+    salePrice: "Soodushind",
+    saleRemaining: "Soodushinnaga alles ainult {count} tk",
+    saleUntil: "Soodushind kehtib kuni",
+    saleFrom: "Soodushind kehtib alates",
     eyebrow: "Pood",
     title: "Too koidik koju",
     lead: "Üks lõhn, lõputu hommik. Morning Spirit eau de parfum, 100 ml — must-kuldses pakendis, valmis ka kingiks.",
@@ -103,6 +108,7 @@ export const et = {
   },
 
   checkout: {
+    pricesChanged: "Hind või soodushinnaga saadaolev kogus muutus. Vaata tellimus üle ja proovi uuesti.",
     title: "Vormista tellimus",
     subtitleMontonio: "Turvaline makse Montonio pangalingi kaudu. Vali pank ja tarneviis.",
     subtitleDemo: "Maksmine toimub arve alusel — saadame arve e-postiga. Palun sisesta soovitud pakiautomaat.",
@@ -188,7 +194,7 @@ export const et = {
         { ul: ["Klient lisab soovitud tooted ostukorvi ja vormistab tellimuse.", "Enne maksmist kontrollib Klient tellimuse andmete õigsust.", "Leping jõustub hetkest, mil tasumisele kuuluv summa laekub Müüja arvelduskontole."] },
         { p: "Kui tellitud toodet ei ole võimalik tarnida, teavitab Müüja sellest Klienti ning tagastab tasutud summa hiljemalt 14 päeva jooksul." },
         { h2: "4. Maksmine" },
-        { p: "Tasuda saab turvaliselt Montonio makselahenduse kaudu Eesti pankade pangalinkidega. Makseteenust vahendab Montonio Finance OÜ. Müüja ei oma ega töötle Kliendi pangaandmeid." },
+        { p: "Tellimuse eest saab tasuda e-postiga saadetud arve alusel." },
         { h2: "5. Kohaletoimetamine" },
         { p: "Tarneviisid, hinnad ja tähtajad on kirjeldatud lehel [Tarneinfo](/tarne)." },
         { h2: "6. Taganemisõigus" },
@@ -277,7 +283,7 @@ export const et = {
       items: [
         { q: "Kas Morning Spirit sobib nii meestele kui naistele?", a: "Jah. Morning Spirit on **unisex eau de parfum** — tasakaalus tsitruse, valge tee ja muskuse kompositsioon, mis sobib igaühele." },
         { q: "Kui kaua lõhn püsib?", a: "Põhjanoodid (muskus, merevaik, sandlipuu) püsivad nahal tavaliselt terve päeva." },
-        { q: "Kuidas saan maksta?", a: "Turvaliselt Eesti pankade pangalinkidega Montonio kaudu. Me ei säilita Sinu pangaandmeid." },
+        { q: "Kuidas saan maksta?", a: "Saadame sulle arve e-postiga." },
         { q: "Millal tellimus kohale jõuab?", a: "Pakiautomaati jõuab saadetis tavaliselt 1–3 tööpäevaga. Vaata [Tarneinfo](/tarne)." },
         { q: "Kas saan toote tagastada?", a: "Avamata ja kasutamata toote saad tagastada {returnDays} päeva jooksul. Avatud parfüümi hügieenilistel põhjustel tagastada ei saa — vt [Tagastamine](/tagastamine)." },
         { q: "Kas pakend sobib kingiks?", a: "Jah — toode saabub must-kuldses pakendis, mis on valmis kohe kinkimiseks." },

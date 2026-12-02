@@ -120,20 +120,33 @@ function TabButton({
 function ProductRow({ product }: { product: Product }) {
   const [price, setPrice] = useState((product.priceCents / 100).toFixed(2));
   const [stock, setStock] = useState(String(product.stock));
+  const [salePrice, setSalePrice] = useState(product.sale ? (product.sale.priceCents / 100).toFixed(2) : "");
+  const [startsOn, setStartsOn] = useState(product.sale?.startsOn ?? "");
+  const [endsOn, setEndsOn] = useState(product.sale?.endsOn ?? "");
+  const [remaining, setRemaining] = useState(product.sale?.remaining?.toString() ?? "");
+  const [advanced, setAdvanced] = useState(Boolean(product.sale?.startsOn || product.sale?.endsOn || product.sale?.remaining != null));
+  const [saved, setSaved] = useState(product);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [msg, setMsg] = useState("");
 
   const primary = product.images.find((i) => i.isPrimary) ?? product.images[0];
-  const dirty =
-    Math.round(parseFloat(price) * 100) !== product.priceCents ||
-    parseInt(stock, 10) !== product.stock;
+  const cents = (value: string) => value.trim() ? Math.round(Number(value.replace(",", ".")) * 100) : NaN;
+  const saleCents = salePrice.trim() ? cents(salePrice) : null;
+  const remainingChanged = remaining !== (saved.sale?.remaining?.toString() ?? "");
+  const saleChanged = saleCents !== (saved.sale?.priceCents ?? null) || (saleCents !== null && (
+    startsOn !== (saved.sale?.startsOn ?? "") || endsOn !== (saved.sale?.endsOn ?? "") || remainingChanged
+  ));
+  const dirty = cents(price) !== saved.priceCents || Number(stock) !== saved.stock || saleChanged;
+  const fieldClass = "rounded-lg border border-cream/15 bg-ink px-3 py-2 font-sans text-sm text-cream outline-none focus:border-gold";
+  const labelClass = "flex flex-col gap-1 font-sans text-xs text-cream/70";
 
-  async function save() {
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
     setState("saving");
     setMsg("");
-    const priceCents = Math.round(parseFloat(price.replace(",", ".")) * 100);
-    const stockNum = parseInt(stock, 10);
-    if (Number.isNaN(priceCents) || Number.isNaN(stockNum)) {
+    const priceCents = cents(price);
+    const stockNum = Number(stock);
+    if (!Number.isSafeInteger(priceCents) || !stock.trim() || !Number.isSafeInteger(stockNum)) {
       setState("error");
       setMsg("Vigane väärtus.");
       return;
@@ -142,20 +155,35 @@ function ProductRow({ product }: { product: Product }) {
       const res = await fetch("/api/admin/products", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: product.id, priceCents, stock: stockNum }),
+        body: JSON.stringify({
+          id: product.id,
+          priceCents,
+          stock: stockNum,
+          ...(saleChanged && {
+            sale: saleCents === null ? null : {
+              priceCents: saleCents,
+              startsOn: startsOn || null,
+              endsOn: endsOn || null,
+              ...(remainingChanged && { remaining: remaining ? Number(remaining) : null }),
+            },
+          }),
+        }),
       });
       if (!res.ok) {
-        const d = await res.json();
+        const d = (await res.json().catch(() => null)) as { error?: string } | null;
         setState("error");
-        setMsg(d.error ?? "Salvestamine ebaõnnestus.");
+        setMsg(d?.error ?? "Salvestamine ebaõnnestus.");
         return;
+      }
+      const { product: updated } = await res.json() as { product: Pick<Product, "priceCents" | "stock" | "sale"> };
+      setSaved({ ...product, ...updated });
+      setRemaining(updated.sale?.remaining?.toString() ?? "");
+      if (!updated.sale) {
+        setStartsOn("");
+        setEndsOn("");
       }
       setState("saved");
       setMsg("Salvestatud ✓");
-      // reset the "baseline" so button disables again
-      product.priceCents = priceCents;
-      product.stock = stockNum;
-      setTimeout(() => setState("idle"), 1800);
     } catch {
       setState("error");
       setMsg("Ühenduse viga.");
@@ -163,66 +191,77 @@ function ProductRow({ product }: { product: Product }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-cream/10 bg-ink-soft p-5 sm:flex-row sm:items-center">
-      <div className="flex min-w-0 flex-1 items-center gap-4">
-        {primary && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={primary.url}
-            alt={product.name}
-            className="h-16 w-14 shrink-0 rounded-lg object-cover"
-          />
-        )}
-        <div className="min-w-0">
-          <p className="truncate font-serif text-xl text-cream">{product.name}</p>
-          <p className="font-sans text-[0.62rem] uppercase tracking-luxe text-cream/45">
-            {product.volume} · {product.slug}
-          </p>
+    <form
+      onSubmit={save}
+      onChange={() => { if (state !== "saving") setMsg(""); }}
+      className="rounded-xl border border-cream/10 bg-ink-soft p-5"
+    >
+      <fieldset disabled={state === "saving"} className="grid min-w-0 gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          {primary && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={primary.url} alt={product.name} className="h-16 w-14 shrink-0 rounded-lg object-cover" />
+          )}
+          <div className="min-w-0">
+            <p className="truncate font-serif text-xl text-cream">{product.name}</p>
+            <p className="font-sans text-[0.62rem] uppercase tracking-luxe text-cream/45">
+              {product.volume} · {product.slug}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-end gap-4">
+          <label className={labelClass}>
+            Hind (€)
+            <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={`w-24 ${fieldClass}`} />
+          </label>
+          <label className={labelClass}>
+            Laoseis
+            <input type="number" min="0" step="1" value={stock} onChange={(e) => setStock(e.target.value)} className={`w-20 ${fieldClass}`} />
+          </label>
+          <label className={labelClass}>
+            Soodushind (€)
+            <input inputMode="decimal" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} placeholder="—" className={`w-24 ${fieldClass}`} />
+          </label>
         </div>
       </div>
 
-      <div className="flex items-end gap-4">
-        <label className="flex flex-col gap-1">
-          <span className="font-sans text-[0.56rem] uppercase tracking-luxe text-cream/45">
-            Hind (€)
-          </span>
-          <input
-            inputMode="decimal"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            className="w-24 rounded-lg border border-cream/15 bg-ink px-3 py-2 font-sans text-sm text-cream outline-none focus:border-gold"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-sans text-[0.56rem] uppercase tracking-luxe text-cream/45">
-            Laoseis
-          </span>
-          <input
-            inputMode="numeric"
-            value={stock}
-            onChange={(e) => setStock(e.target.value)}
-            className="w-20 rounded-lg border border-cream/15 bg-ink px-3 py-2 font-sans text-sm text-cream outline-none focus:border-gold"
-          />
-        </label>
-        <button
-          onClick={save}
-          disabled={!dirty || state === "saving"}
-          className="btn-gold px-6 py-2.5 text-[0.62rem] disabled:opacity-40"
-        >
+      {salePrice.trim() && (
+        <details open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)} className="border-t border-cream/10 pt-3">
+          <summary className="cursor-pointer font-sans text-sm text-gold">Soodushinna lisaseaded</summary>
+          <div className="mt-4 flex flex-wrap gap-4">
+            <label className={labelClass}>
+              Kehtib alates
+              <input type="date" value={startsOn} max={endsOn || undefined} onChange={(e) => setStartsOn(e.target.value)} className={fieldClass} />
+            </label>
+            <label className={labelClass}>
+              Kehtib kuni (k.a)
+              <input type="date" value={endsOn} min={startsOn || undefined} onChange={(e) => setEndsOn(e.target.value)} className={fieldClass} />
+            </label>
+            <label className={labelClass}>
+              Soodushinnaga alles (tk)
+              <input type="number" min="0" step="1" value={remaining} onChange={(e) => setRemaining(e.target.value)} placeholder="Piiramatu" className={`w-36 ${fieldClass}`} />
+            </label>
+          </div>
+        </details>
+      )}
+      <div className="flex flex-wrap items-center gap-4">
+        <button type="submit" disabled={!dirty || state === "saving"} className="btn-gold px-6 py-2.5 text-[0.62rem] disabled:opacity-40">
           {state === "saving" ? "…" : "Salvesta"}
         </button>
+        {msg && (
+          <span
+            role="status"
+            className={`font-sans text-[0.62rem] uppercase tracking-luxe ${
+              state === "error" ? "text-amber-glow" : "text-gold"
+            }`}
+          >
+            {msg}
+          </span>
+        )}
       </div>
-
-      {msg && (
-        <span
-          className={`font-sans text-[0.62rem] uppercase tracking-luxe ${
-            state === "error" ? "text-amber-glow" : "text-gold"
-          }`}
-        >
-          {msg}
-        </span>
-      )}
-    </div>
+      </fieldset>
+    </form>
   );
 }
 

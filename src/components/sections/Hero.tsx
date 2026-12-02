@@ -6,7 +6,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { useCart } from "@/store/cart";
 import type { Product } from "@/lib/types";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { formatPrice } from "@/lib/format";
+import { ProductPrice } from "@/components/site/ProductPrice";
 import { SplitTitle } from "@/components/motion/SplitTitle";
 import { Magnetic } from "@/components/motion/Magnetic";
 import { AmbientDust } from "@/components/motion/AmbientDust";
@@ -133,7 +133,7 @@ export default function Hero({ product, dict }: { product: Product | null; dict:
             <button onClick={addHero} className="btn-ghost">
               {t.ctaSecondary}
               {product && (
-                <span className="ml-2 text-gold">· {formatPrice(product.priceCents)}</span>
+                <span className="ml-2 text-gold">· <ProductPrice product={product} dict={dict} /></span>
               )}
             </button>
           </Magnetic>

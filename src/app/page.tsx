@@ -10,18 +10,20 @@ import ShopSection from "@/components/sections/ShopSection";
 import WhySection from "@/components/sections/WhySection";
 import PackagingSection from "@/components/sections/PackagingSection";
 import FinalCta from "@/components/sections/FinalCta";
-import { getProducts, getFeaturedProduct } from "@/lib/products";
+import { getProducts } from "@/lib/products";
+import { catalogPrices } from "@/lib/pricing";
+import { CatalogPricing } from "@/components/providers/CatalogPricing";
 import { getI18n } from "@/lib/i18n/server";
 
 export default async function Home() {
-  const [products, featured, { locale, dict }] = await Promise.all([
+  const [products, { locale, dict }] = await Promise.all([
     getProducts(),
-    getFeaturedProduct(),
     getI18n(),
   ]);
+  const featured = products.find((product) => product.featured) ?? products[0] ?? null;
 
   return (
-    <>
+    <CatalogPricing initial={catalogPrices(products)} locale={locale}>
       <Navigation dict={dict} locale={locale} />
       <CartDrawer dict={dict} />
       <main>
@@ -36,6 +38,6 @@ export default async function Home() {
         <FinalCta dict={dict} />
       </main>
       <Footer dict={dict} />
-    </>
+    </CatalogPricing>
   );
 }

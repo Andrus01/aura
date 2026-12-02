@@ -7,9 +7,13 @@ import { useEffect } from "react";
 import { useCart } from "@/store/cart";
 import { formatPrice } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { useCatalogPricing } from "@/components/providers/CatalogPricing";
+import { priceCart } from "@/lib/pricing";
+import { CartLinePrice } from "./CartLinePrice";
 
 export default function CartDrawer({ dict }: { dict: Dictionary }) {
-  const { isOpen, close, lines, setQty, remove, subtotalCents } = useCart();
+  const { isOpen, close, lines, setQty, remove } = useCart();
+  const { prices, refresh } = useCatalogPricing();
   const t = dict.cart;
 
   // Lock scroll while open
@@ -21,7 +25,12 @@ export default function CartDrawer({ dict }: { dict: Dictionary }) {
     };
   }, [isOpen]);
 
-  const subtotal = subtotalCents();
+  useEffect(() => {
+    if (isOpen) void refresh();
+  }, [isOpen, refresh]);
+
+  const pricedLines = priceCart(lines, prices);
+  const subtotal = pricedLines.reduce((sum, line) => sum + line.totalCents, 0);
 
   return (
     <AnimatePresence>
@@ -67,7 +76,7 @@ export default function CartDrawer({ dict }: { dict: Dictionary }) {
             ) : (
               <>
                 <div className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-6 py-6">
-                  {lines.map((l) => (
+                  {pricedLines.map((l) => (
                     <div key={l.slug} className="flex gap-4">
                       <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-ink-800">
                         <Image src={l.image} alt={l.name} fill sizes="80px" className="object-cover" />
@@ -80,9 +89,7 @@ export default function CartDrawer({ dict }: { dict: Dictionary }) {
                               {l.volume}
                             </p>
                           </div>
-                          <p className="whitespace-nowrap font-sans text-sm text-gold">
-                            {formatPrice(l.priceCents * l.quantity)}
-                          </p>
+                          <CartLinePrice line={l} dict={dict} />
                         </div>
                         <div className="mt-auto flex items-center justify-between pt-3">
                           <div className="flex items-center gap-3 rounded-full border border-cream/20 px-3 py-1">
@@ -125,7 +132,7 @@ export default function CartDrawer({ dict }: { dict: Dictionary }) {
                     {t.checkout}
                   </Link>
                   <p className="mt-3 text-center text-[0.64rem] uppercase tracking-luxe text-cream/40">
-                    {t.note}
+                    {dict.checkout.invoiceOption}
                   </p>
                 </div>
               </>
